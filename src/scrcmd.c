@@ -1748,11 +1748,8 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
         }
     }
 
-    if (gSpecialVar_Result == PARTY_SIZE && PlayerHasMove(moveId))
-    {
-        gSpecialVar_Result = 0;
-        gSpecialVar_0x8004 = GetMonData(&gPlayerParty[0], MON_DATA_SPECIES, NULL);
-    }
+    // Bugfix: removed the fallback that let slot 0 use any HM in the Bag even
+    // if no party Pokemon could learn it
 
     return FALSE;
 }

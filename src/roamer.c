@@ -171,8 +171,11 @@ static void CreateInitialRoamerMon(bool16 createLatios)
     else
         ROAMER->species = SPECIES_LATIOS;
 
-	fixedPersonality = GenerateCustomPersonality(Random() % NUM_NATURES);
-    CreateMon(&gEnemyParty[0], ROAMER->species, 40, USE_RANDOM_IVS, TRUE, fixedPersonality, OT_ID_PLAYER_ID, 0);
+	// Bugfix: the old GenerateCustomPersonality forced a shiny Lati before the
+	// Pokedex was complete (and was then re-rolled anyway). Use a normal roll; the
+	// post-Pokedex boost is applied per encounter in CreateMonWithIVsPersonality.
+	fixedPersonality = 0;
+    CreateMon(&gEnemyParty[0], ROAMER->species, 40, USE_RANDOM_IVS, FALSE, fixedPersonality, OT_ID_PLAYER_ID, 0);
     ROAMER->level = 40;
     ROAMER->status = 0;
     ROAMER->active = TRUE;

@@ -2613,7 +2613,8 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     }
     else if (FlagGet(0x04B) && FlagGet(0x04C))
     {
-        personality = RollShinyPersonalityChance(species, Random() % NUM_NATURES, TRUE, TRUE, fixedPersonality);
+        // Bugfix: a shiny Egg keeps the nature (Everstone) and gender of its rolled personality
+        personality = RollShinyPersonalityChance(species, GetNatureFromPersonality(fixedPersonality), TRUE, TRUE, fixedPersonality);
     }
     else
     {
@@ -2675,12 +2676,13 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
 
     if (fixedIV < USE_RANDOM_IVS)
     {
-        SetBoxMonData(boxMon, MON_DATA_HP_IV, &ivValue1);
-        SetBoxMonData(boxMon, MON_DATA_ATK_IV, &ivValue1);
-        SetBoxMonData(boxMon, MON_DATA_DEF_IV, &ivValue1);
-        SetBoxMonData(boxMon, MON_DATA_SPEED_IV, &ivValue1);
-        SetBoxMonData(boxMon, MON_DATA_SPATK_IV, &ivValue1);
-        SetBoxMonData(boxMon, MON_DATA_SPDEF_IV, &ivValue1);
+        // Bugfix: fixed-IV Pokemon (trainers) use the given fixed IV for every stat
+        SetBoxMonData(boxMon, MON_DATA_HP_IV, &fixedIV);
+        SetBoxMonData(boxMon, MON_DATA_ATK_IV, &fixedIV);
+        SetBoxMonData(boxMon, MON_DATA_DEF_IV, &fixedIV);
+        SetBoxMonData(boxMon, MON_DATA_SPEED_IV, &fixedIV);
+        SetBoxMonData(boxMon, MON_DATA_SPATK_IV, &fixedIV);
+        SetBoxMonData(boxMon, MON_DATA_SPDEF_IV, &fixedIV);
     }
     else
     {
@@ -2783,7 +2785,21 @@ void CreateMonWithIVsPersonality(struct Pokemon *mon, u16 species, u8 level, u32
 	else
 	{
 		
-		CreateMon(mon, species, level, USE_RANDOM_IVS, FALSE, personality, OT_ID_PLAYER_ID, 0);
+		// The roaming Lati gets a fresh legal PID/IV roll each encounter. A shiny
+		// Lati stays shiny (same nature), and after catching every non-mythical
+		// National Dex Pokemon it has an extra 1/2730 shiny chance.
+		u32 otId = GetTrainerShinyValue();
+		if (IsShinyOtIdPersonality(otId, personality)
+		 || (IsPokedexCompleteLati() && Random32() % 2730 == 0))
+		{
+			FlagSet(0x04B);
+			FlagSet(0x04C);
+			CreateMon(mon, species, level, USE_RANDOM_IVS, TRUE, personality, OT_ID_PLAYER_ID, 0);
+		}
+		else
+		{
+			CreateMon(mon, species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+		}
 		CalculateMonStats(mon);
 	}
 }

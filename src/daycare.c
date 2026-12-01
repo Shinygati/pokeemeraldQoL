@@ -134,30 +134,18 @@ static u32 GetEggShinyValue(void)
   
 }
 
-static u32 GenerateEggPersonality(u8 personality)
+// Bugfix: takes the full 32-bit personality (it was truncated to a u8, which
+// broke Everstone nature inheritance). A shiny Egg keeps this personality's
+// nature and gender: the shiny builder in CreateBoxMon makes the legal shiny PID.
+static u32 GenerateEggPersonality(u32 personality)
 {
-    u32 value;
-    u32 BoostedShinyValue;
-	u8 IsShiny = FALSE;
-	u32 NewPersonality;
-	
-	NewPersonality = personality;
-	
-    BoostedShinyValue = 512;
-	
+    u32 BoostedShinyValue = 512;
+
     if ((Random32() % BoostedShinyValue) == 0)
-    {
-		FlagSet (0x04C);
-        value = GetEggShinyValue();
-        do
-        {
-			NewPersonality = Random32();
-        }
-        while ((HIHALF(value) ^ LOHALF(value) ^ HIHALF(NewPersonality) ^ LOHALF(NewPersonality)) >= SHINY_ODDS);
-    }
+        FlagSet(0x04C);
     else
-	FlagSet (0x049);
-    return NewPersonality;
+        FlagSet(0x049);
+    return personality;
 
 }
 
@@ -868,11 +856,9 @@ void CreateEgg(struct Pokemon *mon, u16 species, bool8 setHotSpringsLocation)
     u8 isEgg;
 	u32 personality;
 
-	if (setHotSpringsLocation)
-    {
-        FlagSet (0x04B);
-		personality = GenerateEggPersonality(Random32());
-    }
+	// Bugfix: personality was uninitialised when setHotSpringsLocation was FALSE
+	FlagSet(0x04B);
+	personality = GenerateEggPersonality(Random32());
 
     CreateMon(mon, species, EGG_HATCH_LEVEL, USE_RANDOM_IVS, TRUE, personality, OT_ID_PLAYER_ID, 0);
     metLevel = 0;
@@ -901,11 +887,37 @@ void CreateDailyEgg(struct Pokemon *mon, u16 species, bool8 setHotSpringsLocatio
     metloc_u8_t metLocation;
     u8 isEgg;
 	u32 personality;
+    u32 trainerId, ivWord1, ivWord2;
+    u16 low;
 	
 	FlagSet (0x04B);
 	personality = GenerateEggPersonality(Random32());
-	metLocation = MAPSEC_ROUTE_117;
-    CreateMon(mon, species, EGG_HATCH_LEVEL, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    low = personality;
+    if (species == SPECIES_NIDORAN_F || species == SPECIES_ILLUMISE)
+        low &= 0x7FFF;
+    if (species == SPECIES_NIDORAN_M || species == SPECIES_VOLBEAT)
+        low |= 0x8000;
+    if (low < 0x100)
+        low |= 0x100;
+    personality = (personality & 0xFFFF0000) | low;
+    trainerId = gSaveBlock2Ptr->playerTrainerId[0]
+        | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
+        | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
+        | (gSaveBlock2Ptr->playerTrainerId[3] << 24);
+    if (FlagGet(0x04C))
+        personality = ((u32)((trainerId >> 16) ^ (trainerId & 0xFFFF) ^ low ^ (Random() & 7)) << 16) | low;
+    else if (IsShinyOtIdPersonality(trainerId, personality))
+        personality ^= 0x00080000;
+    ivWord1 = Random() & 31;
+    ivWord1 |= (Random() & 31) << 5;
+    ivWord1 |= (Random() & 31) << 10;
+    ivWord2 = Random() & 31;
+    ivWord2 |= (Random() & 31) << 5;
+    ivWord2 |= (Random() & 31) << 10;
+    SetNextMonFixedPidAndIvs(personality, ivWord1, ivWord2);
+    metLocation = MAPSEC_ROUTE_117;
+    // Bugfix: use the rolled personality so the 1/512 shiny roll applies
+    CreateMon(mon, species, EGG_HATCH_LEVEL, USE_RANDOM_IVS, TRUE, personality, OT_ID_PLAYER_ID, 0);
     metLevel = 0;
     ball = ITEM_POKE_BALL;
     language = LANGUAGE_JAPANESE;

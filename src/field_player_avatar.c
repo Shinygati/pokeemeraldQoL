@@ -1,4 +1,5 @@
 #include "global.h"
+#include "item.h"
 #include "main.h"
 #include "bike.h"
 #include "event_data.h"
@@ -1337,6 +1338,25 @@ bool8 PartyHasMonWithSurf(void)
             if (MonKnowsMove(&gPlayerParty[i], MOVE_SURF))
                 return TRUE;
         }
+    }
+    return FALSE;
+}
+
+// TRUE if the move's HM is in the Bag and a party Pokemon could learn it
+// (and the player isn't already surfing, for Surf).
+bool8 PartyCanLearnHMInBag(u16 move)
+{
+    u8 i;
+    int hm = MoveToHM(move);
+
+    if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING) || hm == ITEM_NONE || !CheckBagHasItem(hm, 1))
+        return FALSE;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) == SPECIES_NONE)
+            break;
+        if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) && CanMonLearnTMHM(&gPlayerParty[i], hm - ITEM_TM01))
+            return TRUE;
     }
     return FALSE;
 }

@@ -1,3 +1,4 @@
+#include "constants/region_map_sections.h"
 #include "global.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
@@ -89,7 +90,10 @@ u8 ScriptGiveEgg(u16 species)
     struct Pokemon mon;
     u8 isEgg;
 
-    CreateEgg(&mon, species, TRUE);
+    if (GetCurrentRegionMapSectionId() == MAPSEC_ROUTE_117)
+        CreateDailyEgg(&mon, species, TRUE);
+    else
+        CreateEgg(&mon, species, TRUE);
     isEgg = TRUE;
     SetMonData(&mon, MON_DATA_IS_EGG, &isEgg);
 

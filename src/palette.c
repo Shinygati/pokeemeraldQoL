@@ -6,6 +6,8 @@
 #include "main.h"
 #include "overworld.h"
 #include "rtc.h"
+#include "sprite.h"
+#include "constants/field_effects.h"
 #include "constants/battle.h"
 #include "constants/map_types.h"
 #include "util.h"
@@ -300,6 +302,10 @@ void TransferPlttBufferWithDayNight(bool8 battle)
     const u16 *red = sDayNightColorTables[sDayNightTableIndex][battle][0];
     const u16 *green = sDayNightColorTables[sDayNightTableIndex][battle][1];
     const u16 *blue = sDayNightColorTables[sDayNightTableIndex][battle][2];
+    // Grass and other field effects can use the last four OBJ palette slots.
+    // Keep their night tint when a DexNav marker ends or the player steps in.
+    u8 fieldEffectPalette0 = battle ? 0xFF : IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_0);
+    u8 fieldEffectPalette1 = battle ? 0xFF : IndexOfSpritePaletteTag(FLDEFF_PAL_TAG_GENERAL_1);
 
     if (gPaletteFade.bufferTransferDisabled)
         return;
@@ -315,9 +321,11 @@ void TransferPlttBufferWithDayNight(bool8 battle)
     CpuCopy16(gPlttBufferFaded, sDayNightPaletteBuffer, PLTT_SIZE);
     for (palette = 0; sDayNightTintActive && palette < 32; palette++)
     {
-        // Field: map palettes 0-12 and NPC palettes 0-11. UI palettes stay normal.
+        // Field: tint the map, NPCs and field effects; UI palettes stay normal.
         // Battle: scenery palettes 2-4; Pokemon, health bars and text stay normal.
-        if (battle ? (palette < 2 || palette > 4) : ((palette >= 13 && palette < 16) || palette >= 28))
+        if (battle ? (palette < 2 || palette > 4)
+                   : ((palette >= 13 && palette < 16)
+                   || (palette >= 28 && palette != 16 + fieldEffectPalette0 && palette != 16 + fieldEffectPalette1)))
             continue;
         for (i = palette * 16; i < (palette + 1) * 16; i++)
         {

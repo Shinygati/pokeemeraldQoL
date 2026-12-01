@@ -14,4 +14,6 @@ void UpdateRoamerHPStatus(struct Pokemon *mon);
 void SetRoamerInactive(void);
 void GetRoamerLocation(u8 *mapGroup, u8 *mapNum);
 
+bool8 IsPokedexCompleteLati(void);
+
 #endif // GUARD_ROAMER_H

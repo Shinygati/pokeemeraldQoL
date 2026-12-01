@@ -1,4 +1,5 @@
 #include "global.h"
+#include "constants/moves.h"
 #include "dexnav.h"
 #include "battle_setup.h"
 #include "bike.h"
@@ -456,7 +457,8 @@ static const u8 *GetInteractedMetatileScript(struct MapPosition *position, u8 me
 
 static const u8 *GetInteractedWaterScript(struct MapPosition *unused1, u8 metatileBehavior, u8 direction)
 {
-    if ((FlagGet(FLAG_BADGE05_GET) == TRUE || PartyHasMonWithSurf() == TRUE || CheckBagHasItem(ITEM_HM03 ,1)) && IsPlayerFacingSurfableFishableWater() == TRUE)
+    // Bugfix: Surf needs Badge 5 AND (a Pokemon that knows Surf, or HM03 in the Bag and a compatible party Pokemon)
+    if (FlagGet(FLAG_BADGE05_GET) == TRUE && (PartyHasMonWithSurf() == TRUE || PartyCanLearnHMInBag(MOVE_SURF)) && IsPlayerFacingSurfableFishableWater() == TRUE)
         return EventScript_UseSurf;
 
     if (MetatileBehavior_IsWaterfall(metatileBehavior) == TRUE)
